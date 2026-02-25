@@ -1,0 +1,60 @@
+ContextMap EventManagementSystem {
+	type = SYSTEM_LANDSCAPE
+	state = TO_BE
+
+	/* Subdomínios Mapeados (Bounded Contexts) */
+	contains EventManagementContext
+	contains RegistrationContext
+	contains PaymentContext
+	contains CertificationContext
+	contains NotificationContext
+	contains UserManagementContext
+
+	/* Relacionamentos */
+	
+	/* Registration precisa das regras de eventos e dos lotes definidos pelo organizador.
+	   D: Downstream, U: Upstream. OHS: Open Host Service, PL: Published Language. C: Conformist */
+	RegistrationContext [D,C] <- [U,OHS,PL] EventManagementContext
+
+	/* Pagamento depende totalmente da fatura gerada na Registration */
+	PaymentContext [D,C] <- [U,OHS,PL] RegistrationContext
+
+	/* Emissão de certificado depende da confirmação de presença (dentro de Registration/Event) */
+	CertificationContext [D,C] <- [U,OHS,PL] RegistrationContext
+
+	/* O serviço de Notificação é Anti-Corruption Layer (ACL) isolando os envios variados (Email/SMS). 
+	   Qualquer alteração nesses eventos deve acionar a mensageria para a notificação */
+	NotificationContext [D,ACL] <- [U,OHS,PL] EventManagementContext
+	NotificationContext [D,ACL] <- [U,OHS,PL] RegistrationContext
+	NotificationContext [D,ACL] <- [U,OHS,PL] PaymentContext
+
+	/* Autenticação e Perfis (Organizador/Participante) servem a todos */
+	RegistrationContext [D,ACL] <- [U,OHS,PL] UserManagementContext
+	EventManagementContext [D,ACL] <- [U,OHS,PL] UserManagementContext
+}
+
+/* Definições dos Contextos */
+
+BoundedContext EventManagementContext {
+	domainVisionStatement = "Core Domain: Permite a Organizadores criar e gerenciar eventos, definir múltiplos lotes de ingressos e configurar perfis e políticas do evento."
+}
+
+BoundedContext RegistrationContext {
+	domainVisionStatement = "Core Domain: Controla a execução da inscrição, validando as regras do evento, capacidade de vagas em lotes e gerenciando entradas da Lista de Espera."
+}
+
+BoundedContext PaymentContext {
+	domainVisionStatement = "Supporting Domain: Processa transações financeiras das Inscrições considerando descontos por cupons, multas de atraso e reembolsos parciais ditados por Política de Cancelamento."
+}
+
+BoundedContext CertificationContext {
+	domainVisionStatement = "Supporting Domain: Gera automaticamente atestados de participação condicionados à presença atestada."
+}
+
+BoundedContext NotificationContext {
+	domainVisionStatement = "Generic Domain: Dispara e despacha avisos (email, sms) transacionais originados por eventos assíncronos que ocorrem nos demais contextos do sistema."
+}
+
+BoundedContext UserManagementContext {
+	domainVisionStatement = "Generic Domain: Domínio de identidade e perfis corporativos/civis dos atores."
+}
